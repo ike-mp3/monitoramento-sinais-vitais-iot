@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel A4 - Monitoramento IoT via MQTT</title>
+<style>
+:root{font:15px system-ui,Arial,sans-serif;color:#e8eefb;background:#0c1120}body{margin:auto;max-width:1040px;padding:22px}h1{font-size:27px;margin:0}h2{font-size:19px}p{color:#afbed6;line-height:1.55}.small{font-size:12px;color:#a2b0ce}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px;margin:18px 0}.card{background:#172139;border:1px solid #2b3b58;border-radius:13px;padding:16px}.metric{font-size:37px;font-weight:750;margin:8px 0}button{background:#377cf6;color:white;border:0;border-radius:8px;padding:10px 15px;cursor:pointer;font-weight:700}button:disabled{opacity:.5;cursor:default}button.secondary{background:#283d60}button.danger{background:#b94453}button.success{background:#26875c}input{background:#10192e;color:white;border:1px solid #46587a;border-radius:8px;padding:11px;width:min(380px,85vw)}code{color:#8ae2ea}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid #334360}th{color:#a6bddb}canvas{width:100%;height:auto;background:#fff;border-radius:8px}#log{height:150px;overflow:auto;background:#0a1324;border-radius:8px;padding:10px;font:12px monospace;white-space:pre-wrap}strong.ok{color:#56dc99}strong.bad{color:#ff8d95}.note{padding:11px;border-left:3px solid #d9af57;background:#202337;border-radius:4px}
+</style>
+</head><body>
+<h1>🩺 Monitoramento de Sinais Vitais com IoT</h1>
+<p>Projeto acadêmico A4 • Wokwi + ESP32 + MAX30102 <b>virtual</b> + LED • MQTT por HiveMQ. Dados inteiramente simulados, sem finalidade médica.</p>
+<div class="card"><div class="row"><label for="base"><b>Tópico-base:</b></label><input id="base" value="mackenzie/ods3/hs2026a4"><button id="connect">Conectar ao broker</button><strong id="status" class="bad">Desconectado</strong></div><p class="small">Broker: <code>broker.hivemq.com</code> • WSS: <code>8884/mqtt</code> • O ESP32 usa a porta TCP 1883. Não use dados pessoais ou de saúde reais neste broker público.</p></div>
+<div class="grid">
+<div class="card"><div>Frequência cardíaca virtual</div><div id="bpm" class="metric">-- <span style="font-size:15px">BPM</span></div><span class="small" id="bpmNote">Aguardando MQTT</span></div>
+<div class="card"><div>Saturação virtual</div><div id="spo2" class="metric">-- <span style="font-size:15px">%</span></div><span class="small">Leitura sintética, não é uma medição clínica.</span></div>
+<div class="card"><div>Atuador LED</div><div id="led" class="metric">--</div><div id="mode" class="small">Modo: --</div></div>
+</div>
+<div class="card"><h2>Comando remoto via MQTT</h2><div class="row"><button class="success" id="on" disabled>LIGAR LED</button><button class="danger" id="off" disabled>DESLIGAR LED</button><button class="secondary" id="auto" disabled>AUTOMÁTICO</button></div><p class="small">Cada clique publica um comando; a ESP32 responde com um ACK. O painel mede do clique ao recebimento do ACK, incluindo ida e volta pela rede. Não é o tempo físico exato do pino.</p></div>
+<div class="grid">
+<div class="card"><h2>4 medições: comando → ACK</h2><div id="statsAct">0/4 medições</div><canvas id="graphAct" width="450" height="225"></canvas><button class="secondary" id="saveAct">Baixar gráfico do atuador</button></div>
+<div class="card"><h2>4 medições: sensor → painel → ACK</h2><div id="statsSens">0/4 medições</div><canvas id="graphSens" width="450" height="225"></canvas><button class="secondary" id="saveSens">Baixar gráfico do sensor</button></div>
+</div>
+<div class="card"><h2>Resultados experimentais (somente valores observados)</h2><div class="row"><button id="csv" class="secondary">Baixar medições CSV</button><button id="reset" class="secondary">Limpar medições</button></div><table><thead><tr><th>Nº</th><th>Comando → ACK (ms)</th><th>Sensor → painel → ACK (ms)</th></tr></thead><tbody id="rows"></tbody></table><p class="small">As medidas do sensor são de ida e volta e funcionam como limite superior aproximado, não como latência unidirecional exata.</p></div>
+<div class="card"><h2>Mensagens recebidas</h2><pre id="log">Abra o Wokwi, inicie a simulação e clique em conectar.</pre></div>
+<p class="note">⚠️ <b>Uso acadêmico:</b> o componente MAX30102 do Wokwi é um chip virtual simplificado. Os valores BPM/SpO₂ e as latências são provenientes de simulação. O professor pode exigir montagem física; documente explicitamente a metodologia e não apresente números inventados.</p>
+<script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id); let client=null;let base='';let n=0;let results={act:[],sens:[]};let pending=new Map();
+const log=(t)=>{let el=$('log'); el.textContent=String(new Date().toLocaleTimeString())+' '+t+'\n'+el.textContent.slice(0,6500)};
+function connect(){
+ if(typeof mqtt==='undefined'){log('Biblioteca MQTT.js não carregada. Verifique sua internet/CDN.');return;}
+ if(client){client.end(true);client=null;}
+ base=$('base').value.trim().replace(/\/$/,''); if(!base){alert('Informe o topico-base');return;}
+ $('status').textContent='Conectando...'; $('status').className='bad';
+ client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {clientId:'mackenzie_a4_web_'+Math.random().toString(16).slice(2,10),clean:true, reconnectPeriod:3500,connectTimeout:14000,protocolVersion:4});
+ client.on('connect',()=>{$('status').textContent='MQTT conectado';$('status').className='ok';['on','off','auto'].forEach(x=>$(x).disabled=false);client.subscribe([base+'/sinais',base+'/alerta/estado',base+'/alerta/ack',base+'/latencia/sensor_rtt'],{qos:0},err=>{if(err) log('Falha inscrição: '+err.message);else log('Inscrito em '+base+'/# (tópicos usados)')});});
+ client.on('error',e=>log('Erro MQTT: '+e.message));
+ client.on('offline',()=>{$('status').textContent='Desconectado';$('status').className='bad';});
+ client.on('message',(topic,msg)=>{let str=msg.toString(), data;try{data=JSON.parse(str)}catch(e){log(topic+' '+str);return;}
+ if(topic===base+'/sinais'){
+   $('bpm').innerHTML=(data.valido?data.bpm:'--')+' <span style="font-size:15px">BPM</span>';
+   $('spo2').innerHTML=(data.valido?data.spo2:'--')+' <span style="font-size:15px">%</span>';
+   $('bpmNote').textContent='Amostra '+data.seq+' | validez: '+(data.valido?'OK':'falha')+' | SIMULAÇÃO';
+   $('led').textContent=data.led?'LIGADO':'APAGADO';
+   // ACK imediato para medir RTT no ESP32, sem sincronizar relógios.
+   client.publish(base+'/sinais/ack',String(data.seq));
+   log('SENSOR seq='+data.seq+' bpm='+data.bpm+' SpO2='+data.spo2+' (virtual)');
+ } else if(topic===base+'/alerta/estado'){
+   $('led').textContent=data.led?'LIGADO':'APAGADO';$('mode').textContent='Modo: '+data.modo;
+ } else if(topic===base+'/alerta/ack'){
+   if(pending.has(data.id)){
+     let ms=Math.round((performance.now()-pending.get(data.id))*10)/10;pending.delete(data.id);
+     if(results.act.length<4)results.act.push(ms);log('ACK LED '+data.comando+' em '+ms+' ms (ida+volta)');render();
+   }
+ }else if(topic===base+'/latencia/sensor_rtt'){
+   if(results.sens.length<4)results.sens.push(Number(data.rtt_ms));
+   log('RTT sensor-painel-ESP32, seq='+data.seq+' = '+data.rtt_ms+' ms');render();
+ }
+ });
+}
+function command(value){if(!client||!client.connected){alert('Conecte ao MQTT primeiro');return;}
+let id=String(Date.now())+'_'+(++n);pending.set(id,performance.now());client.publish(base+'/alerta/comando',value+'|'+id,{qos:0});log('COMANDO enviado: '+value+' ('+id+')');}
+function draw(canvasId,nums,label){let c=$(canvasId),g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#15233a';g.font='bold 15px Arial';g.fillText(label,12,22);let max=Math.max(1,...nums)*1.15;let y0=h-30;g.strokeStyle='#888';g.beginPath();g.moveTo(32,36);g.lineTo(32,y0);g.lineTo(w-10,y0);g.stroke();nums.forEach((v,i)=>{let x=58+i*94;let bh=Math.max(3,(v/max)*(h-80));g.fillStyle='#477cba';g.fillRect(x,y0-bh,48,bh);g.fillStyle='#222';g.font='12px Arial';g.fillText(v+'ms',x,y0-bh-7);g.fillText('#'+(i+1),x+13,y0+17)});}
+function render(){function stat(id,arr){let media=arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;$(id).textContent=arr.length+'/4 medições | média: '+(arr.length?media.toFixed(1)+' ms':'--');}
+stat('statsAct',results.act);stat('statsSens',results.sens);draw('graphAct',results.act,'Comando MQTT → confirmação LED (RTT)');draw('graphSens',results.sens,'Sensor → painel → ACK (RTT)');let s='';for(let i=0;i<4;i++)s+='<tr><td>'+(i+1)+'</td><td>'+(results.act[i]??'---')+'</td><td>'+(results.sens[i]??'---')+'</td></tr>';$('rows').innerHTML=s;}
+function saveCanvas(id,filename){let a=document.createElement('a');a.href=$(id).toDataURL('image/png');a.download=filename;a.click();}
+function exportCSV(){let lines=['medida,comando_ate_ack_ms,sensor_painel_ack_rtt_ms'];for(let i=0;i<4;i++)lines.push(`${i+1},${results.act[i]??''},${results.sens[i]??''}`);let blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='resultados_a4_mackenzie.csv';a.click();URL.revokeObjectURL(a.href);}
+$('connect').onclick=connect;$('on').onclick=()=>command('ON');$('off').onclick=()=>command('OFF');$('auto').onclick=()=>command('AUTO');
+$('saveAct').onclick=()=>saveCanvas('graphAct','grafico_atuador_A4.png');$('saveSens').onclick=()=>saveCanvas('graphSens','grafico_sensor_A4.png');$('csv').onclick=exportCSV;
+$('reset').onclick=()=>{results={act:[],sens:[]};pending.clear();render();log('Medições limpas.');};
+render();
+})();
+</script></body></html>
