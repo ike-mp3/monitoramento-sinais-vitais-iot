@@ -36,7 +36,7 @@ Os sufixos listados devem ser acrescentados ao tópico-base. Broker público com
 
 ## Como executar
 
-1. Entre no projeto-base do MAX30102 virtual: https://wokwi.com/projects/475585222608740353
+1. Entre no projeto-base do MAX30102 virtual: https://wokwi.com/projects/481928411976530945
 2. Salve uma cópia na sua conta Wokwi.
 3. Remova do diagrama o sensor DS18B20 ligado ao GPIO 4 (e seu fio) para liberar o pino. A tela OLED pode ser removida se não será usada. **Preserve a ligação original do MAX30102 nos pinos SDA=21/SCL=22.**
 4. Adicione um `wokwi-led` e um `wokwi-resistor`; faça GPIO4 → resistor 220 Ω → ânodo LED, cátodo LED → GND.
