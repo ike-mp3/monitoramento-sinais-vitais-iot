@@ -36,16 +36,33 @@ Os sufixos listados devem ser acrescentados ao tópico-base. Broker público com
 
 ## Como executar
 
-1. Abra a versão final do projeto no Wokwi: https://wokwi.com/projects/481928411976530945
-2. Salve uma cópia na sua conta Wokwi.
-3. Remova do diagrama o sensor DS18B20 ligado ao GPIO 4 (e seu fio) para liberar o pino. A tela OLED pode ser removida se não será usada. **Preserve a ligação original do MAX30102 nos pinos SDA=21/SCL=22.**
-4. Adicione um `wokwi-led` e um `wokwi-resistor`; faça GPIO4 → resistor 220 Ω → ânodo LED, cátodo LED → GND.
-5. Copie o código de `sketch.ino` para a aba correspondente no Wokwi.
-6. Na aba `libraries.txt`, escreva `PubSubClient`.
-7. Clique em **Start the simulation** e aguarde as mensagens `MQTT CONECTADO!` e `PUBLICADO...` no monitor serial.
-8. Abra `painel_mqtt.html` no navegador com internet e clique em **Conectar ao broker**. Confirme que o tópico-base é idêntico no código e no painel.
-9. Veja as amostras virtuais, clique em **LIGAR**, **DESLIGAR**, **AUTOMÁTICO**. O LED deve reagir no Wokwi.
-10. Registre quatro medições de cada tipo, salve os gráficos e o CSV, obtenha capturas de tela e documente os resultados observados.
+O projeto foi desenvolvido e testado virtualmente no Wokwi. O circuito já está montado, com a ESP32, o sensor MAX30102 virtual e o LED vermelho. O código também está configurado para se conectar à internet e ao broker público HiveMQ utilizando o protocolo MQTT.
+
+Link do projeto final no Wokwi:
+
+https://wokwi.com/projects/481928411976530945
+
+Passo a passo para executar
+
+1. Abra o projeto pelo link acima.
+2. Clique em Start the Simulation (botão verde) para iniciar a ESP32 virtual.
+3. Aguarde a conexão com a rede Wi-Fi Wokwi-GUEST e com o broker MQTT broker.hivemq.com, utilizando a porta 1883.
+4. No Monitor Serial do Wokwi, verifique as mensagens MQTT CONECTADO! e PUBLICADO, que confirmam o envio de dados simulados.
+5. No repositório GitHub, baixe o arquivo painel_mqtt.html e abra-o no navegador.
+6. No painel, clique em Conectar ao broker. O tópico-base utilizado é mackenzie/ods3/hs2026a4.
+7. Observe os dados simulados de frequência cardíaca (BPM) e saturação de oxigênio (SpO₂) recebidos pelo painel.
+8. Utilize os botões LIGAR LED, DESLIGAR LED e AUTOMÁTICO para demonstrar o controle remoto do atuador por MQTT.
+9. Confira no Wokwi o acionamento do LED e as mensagens correspondentes no Monitor Serial.
+
+Resultados e medições
+
+Foram realizadas quatro medições de tempo de resposta do comando MQTT até a confirmação do atuador e quatro medições do percurso de comunicação do sensor virtual com confirmação MQTT.
+
+Os resultados estão disponíveis nos arquivos resultados_a4_mackenzie.csv, grafico_atuador_A4.png e grafico_sensor_A4.png deste repositório.
+
+Os tempos registrados representam medições de comunicação com confirmação (ida e volta), não os tempos físicos exatos dos componentes.
+
+Observação: o MAX30102 utilizado no Wokwi é um modelo virtual personalizado que fornece valores sintéticos. O projeto demonstra a integração de sensores, atuadores e comunicação MQTT, mas não realiza medições fisiológicas reais nem possui finalidade médica.
 
 ## Verificações
 
