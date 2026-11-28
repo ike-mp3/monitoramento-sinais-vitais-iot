@@ -1,0 +1,29 @@
+{
+  "name": "MAX30102 Simulator",
+  "author": "Smart Health FYP",
+  "pins": [
+    "GND",
+    "VCC",
+    "SDA",
+    "SCL",
+    "INT"
+  ],
+  "controls": [
+    {
+      "id": "heartRate",
+      "label": "Heart Rate (BPM)",
+      "type": "range",
+      "min": 40,
+      "max": 180,
+      "step": 1
+    },
+    {
+      "id": "spo2",
+      "label": "SpO2 (%)",
+      "type": "range",
+      "min": 80,
+      "max": 100,
+      "step": 1
+    }
+  ]
+}
