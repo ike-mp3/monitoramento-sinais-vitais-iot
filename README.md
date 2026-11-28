@@ -2,7 +2,7 @@
 
 Projeto acadêmico da disciplina **Objetos Inteligentes Conectados**, da Universidade Presbiteriana Mackenzie (A4). Proposta de protótipo educacional para demonstrar aquisição de sinais vitais **simulados**, processamento na ESP32, alerta por LED e comunicação **MQTT sobre TCP/IP** com o broker público HiveMQ.
 
-> **Nota de integridade:** o projeto foi preparado para teste **virtual** no Wokwi. Ele NÃO mede sinais vitais reais, NÃO é dispositivo médico, e dados de simulação NÃO devem ser apresentados como resultados fisiológicos reais. Não foi feita validação física. Preencha os resultados experimentais somente depois de executar a simulação.
+> **Nota de integridade:** o projeto foi preparado para teste **virtual** no Wokwi. Ele NÃO mede sinais vitais reais, NÃO é dispositivo médico, e dados de simulação NÃO devem ser apresentados como resultados fisiológicos reais. Não foi feita validação física. Os resultados da simulação estão disponíveis nos arquivos CSV e gráficos deste repositório.
 
 ## Hardware virtual
 
@@ -28,7 +28,7 @@ Partir do projeto público de exemplo em https://wokwi.com/projects/475585222608
 | `/sinais` | ESP32 → painel | `seq`, `bpm`, `spo2`, `valido`, `led`, `simulacao`, `t_esp_ms` |
 | `/sinais/ack` | painel → ESP32 | número da sequência recebida |
 | `/latencia/sensor_rtt` | ESP32 → painel | medição do tempo ida+volta da amostra até ACK |
-| `/alerta/comando` | painel → ESP32 | `ON|identificador`, `OFF|identificador`, `AUTO|identificador` |
+| /alerta/comando | painel → ESP32 | ON, OFF ou AUTO, acompanhados de um identificador |
 | `/alerta/ack` | ESP32 → painel | confirmação do acionamento, ID, modo e LED |
 | `/alerta/estado` | ESP32 → painel | estado atual do LED |
 
@@ -36,7 +36,7 @@ Os sufixos listados devem ser acrescentados ao tópico-base. Broker público com
 
 ## Como executar
 
-1. Entre no projeto-base do MAX30102 virtual: https://wokwi.com/projects/481928411976530945
+1. Abra a versão final do projeto no Wokwi: https://wokwi.com/projects/481928411976530945
 2. Salve uma cópia na sua conta Wokwi.
 3. Remova do diagrama o sensor DS18B20 ligado ao GPIO 4 (e seu fio) para liberar o pino. A tela OLED pode ser removida se não será usada. **Preserve a ligação original do MAX30102 nos pinos SDA=21/SCL=22.**
 4. Adicione um `wokwi-led` e um `wokwi-resistor`; faça GPIO4 → resistor 220 Ω → ânodo LED, cátodo LED → GND.
